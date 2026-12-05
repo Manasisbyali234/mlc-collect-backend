@@ -300,7 +300,7 @@ app.post('/api/loan-accounts', async (req, res) => {
 
 /* ── Collections ── */
 app.get('/api/collections', requireActiveCollector, async (req, res) => {
-  const { collectorId, date } = req.query;
+  const { collectorId, date, memberId } = req.query;
   const filter = {};
   if (collectorId) {
     const user = await User.findOne({ $or: [{ id: collectorId }, { mobile: collectorId }] });
@@ -308,6 +308,7 @@ app.get('/api/collections', requireActiveCollector, async (req, res) => {
       ? [{ collectorId: user.id }, { collectorId: user.mobile }, { collectorName: user.name }]
       : [{ collectorId }, { collectorName: collectorId }];
   }
+  if (memberId) filter.memberId = memberId;
   if (date) filter.date = date;
   res.json(await Collection.find(filter));
 });
@@ -472,8 +473,10 @@ function buildSchedule(app, collections) {
   if (!start) return [];
   const paidByDate = {};
   collections.forEach(c => {
-    const key = c.collectionDate || c.date;
-    paidByDate[key] = (paidByDate[key] || 0) + Number(c.amount || 0);
+    const raw = c.collectionDate || c.date;
+    const parsed = parseIndianDate(raw);
+    const key = parsed ? toDateKey(parsed) : raw;
+    if (key) paidByDate[key] = (paidByDate[key] || 0) + Number(c.amount || 0);
   });
   const today = new Date(); today.setHours(0, 0, 0, 0);
   return Array.from({ length: tenure }, (_, i) => {
@@ -870,7 +873,7 @@ app.get('/api/reports/customer/:memberId', async (req, res) => {
     const tenure = Number(a.approvedTenure || a.tenure || 0);
     const storedInterest = Number(a.interest || 0);
     const calcInterest = storedInterest > 0 ? storedInterest
-      : (interestRate > 0 && tenure > 0 ? Math.round(loanAmount * (interestRate / 100) * (tenure / 365)) : 0);
+      : (interestRate > 0 ? Math.round(loanAmount * interestRate / 100) : 0);
     const laDue = Number(la ? la.totalDue || 0 : 0);
     const totalDue = laDue > loanAmount ? laDue : loanAmount + calcInterest;
     const totalInterest = Math.max(0, totalDue - loanAmount);
@@ -1079,7 +1082,7 @@ app.get('/api/reports/all-customers-loans', async (req, res) => {
       const tenure = Number(a.approvedTenure || a.tenure || 0);
       const storedInterest = Number(a.interest || 0);
       const calcInterest = storedInterest > 0 ? storedInterest
-        : (interestRate > 0 && tenure > 0 ? Math.round(loanAmount * (interestRate / 100) * (tenure / 365)) : 0);
+        : (interestRate > 0 ? Math.round(loanAmount * interestRate / 100) : 0);
       const laDue = Number(la ? la.totalDue || 0 : 0);
       const totalDue = laDue > loanAmount ? laDue : loanAmount + calcInterest;
       const totalInterest = Math.max(0, totalDue - loanAmount);
