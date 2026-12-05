@@ -877,7 +877,7 @@ app.get('/api/reports/customer/:memberId', async (req, res) => {
     const laDue = Number(la ? la.totalDue || 0 : 0);
     const totalDue = laDue > loanAmount ? laDue : loanAmount + calcInterest;
     const totalInterest = Math.max(0, totalDue - loanAmount);
-    const pending = Math.max(0, totalDue - totalPaid);
+    const pending = Math.max(0, loanAmount - totalPaid);
     const dedCols = cols.filter(c => c.type === 'deduction' || c.isDeduction);
     const totalDeduction = dedCols.reduce((s, c) => s + Number(c.amount || 0), 0);
 
@@ -974,9 +974,8 @@ app.get('/api/reports/customer/:memberId', async (req, res) => {
     const appPayCols = allPayCols.filter(x => x.appId === c.appId);
     const idx = appPayCols.findIndex(x => (x.id || x._id?.toString()) === (c.id || c._id?.toString()));
     const loanAmount = Number(app?.loanAmount || 0);
-    const totalDue = Number(la ? la.totalDue || loanAmount : loanAmount);
     const paidBefore = appPayCols.slice(0, idx).reduce((s, x) => s + Number(x.amount || 0), 0);
-    const openingBalance = Math.max(0, totalDue - paidBefore);
+    const openingBalance = Math.max(0, loanAmount - paidBefore);
     const amt = Number(c.amount || 0);
     const remainingBalance = Math.max(0, openingBalance - amt);
 
