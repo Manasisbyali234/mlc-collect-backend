@@ -877,11 +877,9 @@ app.get('/api/reports/customer/:memberId', async (req, res) => {
     const laDue = Number(la ? la.totalDue || 0 : 0);
     const totalDue = laDue > loanAmount ? laDue : loanAmount + calcInterest;
     const totalInterest = Math.max(0, totalDue - loanAmount);
-    const pending = Math.max(0, loanAmount - totalPaid);
+    const pending = Math.max(0, totalDue - totalPaid);
     const dedCols = cols.filter(c => c.type === 'deduction' || c.isDeduction);
     const totalDeduction = dedCols.reduce((s, c) => s + Number(c.amount || 0), 0);
-
-    // Processing fee: from field or loanAmount - netDisbursalAmount
     const processingFee = Number(a.processingFee || 0) ||
       (a.netDisbursalAmount ? Math.max(0, loanAmount - Number(a.netDisbursalAmount)) : 0);
     const netDisbursed = loanAmount - processingFee;
