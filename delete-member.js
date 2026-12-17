@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { connectDB, Member, Application, LoanAccount, Collection, SanctionLetter } from './db.js';
 
-const MEMBER_ID = 'MBR-ZF7FTZ';
+const MEMBER_ID = 'MBR-324ZYB';
 
 async function deleteMember() {
   await connectDB();
